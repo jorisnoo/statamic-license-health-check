@@ -20,3 +20,8 @@ test:
 
 # Run all checks
 check: lint-check test
+
+# Run the checks GitHub runs, with the installed dependencies
+verify: lint-check test
+    composer validate --strict
+    composer audit --locked
