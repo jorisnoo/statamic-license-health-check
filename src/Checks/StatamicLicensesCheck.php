@@ -28,11 +28,22 @@ class StatamicLicensesCheck extends Check
 
         if ($code !== null) {
             $transient = ! $licenses->usingLicenseKeyFile() && ($code === 0 || $code === 429 || ($code >= 500 && $code < 600));
+            $reason = $licenses->requestFailureMessage();
+
+            if ($transient) {
+                return (new Result(
+                    status: Status::skipped(),
+                    shortSummary: 'Outpost unavailable',
+                ))->meta([
+                    'error_code' => $code,
+                    'reason' => $reason,
+                ]);
+            }
 
             return (new Result(
-                status: $transient ? Status::skipped() : Status::warning(),
-                notificationMessage: "Outpost ({$code}): ".$licenses->requestFailureMessage(),
-                shortSummary: $transient ? 'Outpost unavailable' : 'License check needs attention',
+                status: Status::warning(),
+                notificationMessage: "Outpost ({$code}): {$reason}",
+                shortSummary: 'License check needs attention',
             ))->meta(['error_code' => $code]);
         }
 
@@ -46,7 +57,7 @@ class StatamicLicensesCheck extends Check
         if ($licenses->valid()) {
             return $result
                 ->shortSummary('Valid')
-                ->ok('All Statamic licenses are valid.');
+                ->ok();
         }
 
         $invalid = $this->invalidLicenses($licenses);
